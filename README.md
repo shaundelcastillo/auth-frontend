@@ -1,59 +1,49 @@
-# AuthFrontend
+# Angular 21 Auth & Tasks Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.19.
+Frontend web application built with Angular standalone components, Signals, Reactive Forms, and RxJS, connected to the Express + TypeORM backend API.
 
-## Development server
+## Live Demo
+- **Frontend App:** https://professional-boilerplate.vercel.app
+- **Backend API:** https://professional-boilerplate.onrender.com/api
+- **Demo Video:** https://youtu.be/3zvvoFjS12I
 
-To start a local development server, run:
+## Features
+- Login & Registration with validation
+- Email Verification & Forgot / Reset Password flows
+- Protected Dashboard (`canActivate` / auth guard + automatic JWT attachment)
+- Tasks CRUD Manager on `/dashboard` (create, toggle status, edit inline, filter by status, delete, and live status counts)
+- Modern Angular (Standalone Components, Signals, `@if` / `@for` control flow)
 
-```bash
-ng serve
-```
+## Tech Stack
+- Angular 21
+- TypeScript
+- RxJS
+- Angular Router
+- Forms & Reactive Forms
+- Signals for reactive state management
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Screenshots
+- Login & Registration views (`[Add screenshot]`)
+- Email Verification & Reset Password views (`[Add screenshot]`)
+- Protected Dashboard & My Tasks CRUD manager (`[Add screenshot]`)
 
-## Code scaffolding
+## Setup Instructions
+1. Clone the repository:
+   
+   git clone https://github.com/shaundelcastillo/auth-frontend.git
+   cd auth-frontend
+   
+2. Install dependencies:
+   
+   npm install
+   
+3. Update `src/environments/environment.ts` and `src/environments/environment.prod.ts` with your API URL (`https://professional-boilerplate.onrender.com/api`).
+4. Start the development server:
+   
+   ng serve
+   
+5. Open `http://localhost:4200` (or run `ng build --configuration production` to verify the production bundle).
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Deployment
+- **Frontend:** Deployed on Vercel (`https://professional-boilerplate.vercel.app`) with SPA rewrite rules configured in `vercel.json`
+- **Backend API:** Hosted on Render (`https://professional-boilerplate.onrender.com`)
