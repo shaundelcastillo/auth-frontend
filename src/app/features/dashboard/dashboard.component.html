@@ -1,36 +1,268 @@
 <div class="dashboard">
-   <header class="dashboard-header">
-       <h1>Dashboard</h1>
-      
-       @if (currentUser(); as user) {
-           <div class="user-info">
-               <span>Welcome, {{ user.name }}!</span>
-               <button (click)="logout()" class="btn btn-secondary">
-                   Logout
-               </button>
-           </div>
-       }
-   </header>
+    <header class="dashboard-header">
+        <h1>Dashboard</h1>
 
+        @if (currentUser(); as user) {
+            <div class="user-info">
+                <span>Welcome, {{ user.name }}!</span>
+                <button (click)="logout()" class="btn btn-secondary">
+                    Logout
+                </button>
+            </div>
+        }
+    </header>
 
-   <main class="dashboard-content">
-       <div class="welcome-card">
-           <h2>Welcome to Your Dashboard</h2>
-           @if (currentUser(); as user) {
-               <p>You are logged in as <strong>{{ user.email }}</strong></p>
-               <p>Account created: {{ user.createdAt | date:'medium' }}</p>
-           }
-       </div>
+    <main class="dashboard-content">
+        <div class="dashboard-top-grid">
+            <div class="welcome-card">
+                <h2>Welcome to Your Dashboard</h2>
+                @if (currentUser(); as user) {
+                    <p>You are logged in as <strong>{{ user.email }}</strong></p>
+                    @if (user.createdAt) {
+                        <p>Account created: {{ user.createdAt | date:'medium' }}</p>
+                    }
+                }
+            </div>
 
+            <div class="info-card">
+                <h3>Your Authentication Status</h3>
+                <ul>
+                    <li>✓ JWT Token stored securely</li>
+                    <li>✓ Email verified</li>
+                    <li>✓ Protected routes working</li>
+                    <li>✓ Automatic token attachment</li>
+                </ul>
+            </div>
+        </div>
 
-       <div class="info-card">
-           <h3>Your Authentication Status</h3>
-           <ul>
-               <li>✓ JWT Token stored securely</li>
-               <li>✓ Email verified</li>
-               <li>✓ Protected routes working</li>
-               <li>✓ Automatic token attachment</li>
-           </ul>
-       </div>
-   </main>
+        <section class="tasks-card">
+            <div class="tasks-header">
+                <div>
+                    <h2>My Tasks</h2>
+                    <p class="subtitle tasks-subtitle">Create, update, filter, and manage your personal tasks.</p>
+                </div>
+
+                <div class="stats-row">
+                    <span class="stat-pill">Total: <strong>{{ tasks().length }}</strong></span>
+                    <span class="stat-pill">Pending: <strong>{{ pendingCount() }}</strong></span>
+                    <span class="stat-pill">In Progress: <strong>{{ inProgressCount() }}</strong></span>
+                    <span class="stat-pill">Completed: <strong>{{ completedCount() }}</strong></span>
+                </div>
+            </div>
+
+            @if (feedbackMessage(); as msg) {
+                <div class="alert alert-success">{{ msg }}</div>
+            }
+
+            @if (taskError(); as err) {
+                <div class="alert alert-error">{{ err }}</div>
+            }
+
+            <form (ngSubmit)="addTask()" class="task-form">
+                <div class="task-form-row">
+                    <div class="form-group task-title-field">
+                        <label for="taskTitle">Task Title</label>
+                        <input
+                            id="taskTitle"
+                            type="text"
+                            name="newTitle"
+                            [(ngModel)]="newTitle"
+                            placeholder="e.g., Prepare capstone demo flow"
+                            required
+                        />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="taskPriority">Priority</label>
+                        <select
+                            id="taskPriority"
+                            name="newPriority"
+                            [(ngModel)]="newPriority"
+                            class="task-select"
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="taskStatus">Status</label>
+                        <select
+                            id="taskStatus"
+                            name="newStatus"
+                            [(ngModel)]="newStatus"
+                            class="task-select"
+                        >
+                            <option value="pending">Pending</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="task-form-bottom">
+                    <div class="form-group task-desc-field">
+                        <label for="taskDescription">Notes (Optional)</label>
+                        <input
+                            id="taskDescription"
+                            type="text"
+                            name="newDescription"
+                            [(ngModel)]="newDescription"
+                            placeholder="Add quick details or reminders..."
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary task-submit-btn"
+                        [disabled]="isSaving() || !newTitle.trim()"
+                    >
+                        {{ isSaving() ? 'Saving...' : '+ Add Task' }}
+                    </button>
+                </div>
+            </form>
+
+            <div class="filter-bar">
+                <button
+                    type="button"
+                    class="filter-btn"
+                    [class.active]="selectedFilter() === 'all'"
+                    (click)="setFilter('all')"
+                >
+                    All ({{ tasks().length }})
+                </button>
+                <button
+                    type="button"
+                    class="filter-btn"
+                    [class.active]="selectedFilter() === 'pending'"
+                    (click)="setFilter('pending')"
+                >
+                    Pending ({{ pendingCount() }})
+                </button>
+                <button
+                    type="button"
+                    class="filter-btn"
+                    [class.active]="selectedFilter() === 'in_progress'"
+                    (click)="setFilter('in_progress')"
+                >
+                    In Progress ({{ inProgressCount() }})
+                </button>
+                <button
+                    type="button"
+                    class="filter-btn"
+                    [class.active]="selectedFilter() === 'completed'"
+                    (click)="setFilter('completed')"
+                >
+                    Completed ({{ completedCount() }})
+                </button>
+            </div>
+
+            @if (isLoading()) {
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Loading your tasks...</p>
+                </div>
+            } @else if (filteredTasks().length === 0) {
+                <div class="empty-tasks">
+                    <p>No tasks found for this filter yet. Add one above to get started.</p>
+                </div>
+            } @else {
+                <div class="task-list">
+                    @for (task of filteredTasks(); track task.id) {
+                        <div class="task-item" [class.is-completed]="task.status === 'completed'">
+                            @if (editingTaskId() === task.id) {
+                                <div class="edit-box">
+                                    <div class="edit-grid">
+                                        <input
+                                            type="text"
+                                            [(ngModel)]="editTitle"
+                                            placeholder="Task title"
+                                        />
+                                        <select [(ngModel)]="editPriority" class="task-select">
+                                            <option value="low">Low</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="high">High</option>
+                                        </select>
+                                        <select [(ngModel)]="editStatus" class="task-select">
+                                            <option value="pending">Pending</option>
+                                            <option value="in_progress">In Progress</option>
+                                            <option value="completed">Completed</option>
+                                        </select>
+                                    </div>
+                                    <input
+                                        type="text"
+                                        [(ngModel)]="editDescription"
+                                        placeholder="Notes (optional)"
+                                        class="edit-desc"
+                                    />
+                                    <div class="task-actions">
+                                        <button
+                                            type="button"
+                                            class="btn btn-primary btn-sm"
+                                            [disabled]="isSaving() || !editTitle.trim()"
+                                            (click)="saveEdit(task.id)"
+                                        >
+                                            Save
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="btn btn-secondary btn-sm"
+                                            (click)="cancelEdit()"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            } @else {
+                                <div class="task-main">
+                                    <input
+                                        type="checkbox"
+                                        class="task-checkbox"
+                                        [checked]="task.status === 'completed'"
+                                        (change)="toggleComplete(task)"
+                                    />
+                                    <div class="task-text">
+                                        <div class="task-title-row">
+                                            <span class="task-title">{{ task.title }}</span>
+                                            <span class="badge priority-{{ task.priority }}">
+                                                {{ task.priority }}
+                                            </span>
+                                            <span class="badge status-{{ task.status }}">
+                                                {{ task.status.replace('_', ' ') }}
+                                            </span>
+                                        </div>
+                                        @if (task.description) {
+                                            <p class="task-desc">{{ task.description }}</p>
+                                        }
+                                        <small class="task-meta">
+                                            Created {{ task.createdAt | date:'mediumDate' }}
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <div class="task-actions">
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary btn-sm"
+                                        (click)="startEdit(task)"
+                                    >
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-danger btn-sm"
+                                        [disabled]="isSaving()"
+                                        (click)="deleteTask(task.id)"
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </main>
 </div>
