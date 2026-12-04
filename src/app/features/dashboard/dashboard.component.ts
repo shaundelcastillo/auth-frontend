@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, User, UserRole } from '../../core/services/auth.service';
 import {
     Task,
     TaskPriority,
@@ -20,6 +20,7 @@ export class DashboardComponent implements OnInit {
     private taskService = inject(TaskService);
 
     currentUser = this.authService.currentUser;
+    isAdmin = this.authService.isAdmin;
     isLoggedIn = this.authService.isLoggedIn;
 
     tasks = this.taskService.tasks;
@@ -47,6 +48,14 @@ export class DashboardComponent implements OnInit {
     editPriority: TaskPriority = 'medium';
     editStatus: TaskStatus = 'pending';
 
+    // Admin user management state
+    users = signal<User[]>([]);
+    usersLoading = signal<boolean>(false);
+    editingUserId = signal<number | null>(null);
+    editUserName = '';
+    editUserRole: UserRole = 'user';
+    editUserActive = true;
+
     filteredTasks = computed(() => {
         const filter = this.selectedFilter();
         const all = this.tasks();
@@ -56,16 +65,73 @@ export class DashboardComponent implements OnInit {
 
     ngOnInit(): void {
         this.taskService.loadTasks('all');
-        if (!this.currentUser()?.createdAt) {
-            this.authService.getCurrentUser().subscribe({
-                next: (user) => {
-                    if (user?.createdAt) {
-                        localStorage.setItem('current_user', JSON.stringify(user));
-                    }
+        this.authService.getCurrentUser().subscribe({
+            next: (user) => {
+                if (user?.role === 'admin') {
+                    this.loadUsers();
+                }
+            },
+            error: () => {},
+        });
+    }
+
+    loadUsers(): void {
+        this.usersLoading.set(true);
+        this.authService.getUsers().subscribe({
+            next: (list) => {
+                this.users.set(list);
+                this.usersLoading.set(false);
+            },
+            error: () => {
+                this.usersLoading.set(false);
+            },
+        });
+    }
+
+    startEditUser(user: User): void {
+        this.editingUserId.set(user.id);
+        this.editUserName = user.name;
+        this.editUserRole = user.role;
+        this.editUserActive = user.isActive;
+    }
+
+    cancelEditUser(): void {
+        this.editingUserId.set(null);
+    }
+
+    saveUser(userId: number): void {
+        const trimmedName = this.editUserName.trim();
+        if (!trimmedName) return;
+
+        this.feedbackMessage.set(null);
+        this.authService
+            .updateUser(userId, {
+                name: trimmedName,
+                role: this.editUserRole,
+                isActive: this.editUserActive,
+            })
+            .subscribe({
+                next: (updated) => {
+                    this.users.update((list) =>
+                        list.map((u) => (u.id === userId ? { ...u, ...updated } : u))
+                    );
+                    this.editingUserId.set(null);
+                    this.feedbackMessage.set('User updated successfully.');
                 },
-                error: () => {},
             });
-        }
+    }
+
+    deleteUser(userId: number): void {
+        this.feedbackMessage.set(null);
+        this.authService.deleteUser(userId).subscribe({
+            next: () => {
+                this.users.update((list) => list.filter((u) => u.id !== userId));
+                if (this.editingUserId() === userId) {
+                    this.editingUserId.set(null);
+                }
+                this.feedbackMessage.set('User removed.');
+            },
+        });
     }
 
     setFilter(filter: 'all' | TaskStatus): void {

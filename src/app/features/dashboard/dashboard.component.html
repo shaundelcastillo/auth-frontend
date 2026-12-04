@@ -5,6 +5,7 @@
         @if (currentUser(); as user) {
             <div class="user-info">
                 <span>Welcome, {{ user.name }}!</span>
+                <span class="badge">{{ user.role }}</span>
                 <button (click)="logout()" class="btn btn-secondary">
                     Logout
                 </button>
@@ -18,6 +19,7 @@
                 <h2>Welcome to Your Dashboard</h2>
                 @if (currentUser(); as user) {
                     <p>You are logged in as <strong>{{ user.email }}</strong></p>
+                    <p>Role: <strong>{{ user.role }}</strong></p>
                     @if (user.createdAt) {
                         <p>Account created: {{ user.createdAt | date:'medium' }}</p>
                     }
@@ -35,11 +37,118 @@
             </div>
         </div>
 
+        @if (feedbackMessage(); as msg) {
+            <div class="alert alert-success">{{ msg }}</div>
+        }
+
+        @if (taskError(); as err) {
+            <div class="alert alert-error">{{ err }}</div>
+        }
+
+        @if (isAdmin()) {
+            <section class="tasks-card admin-users-card">
+                <div class="tasks-header">
+                    <div>
+                        <h2>Admin: User Management</h2>
+                        <p class="subtitle tasks-subtitle">
+                            View users, update roles or active status, and remove accounts.
+                        </p>
+                    </div>
+                    <span class="stat-pill">Users: <strong>{{ users().length }}</strong></span>
+                </div>
+
+                @if (usersLoading()) {
+                    <div class="loading-state">
+                        <div class="spinner"></div>
+                        <p>Loading users...</p>
+                    </div>
+                } @else {
+                    <div class="task-list">
+                        @for (u of users(); track u.id) {
+                            <div class="task-item">
+                                @if (editingUserId() === u.id) {
+                                    <div class="edit-box">
+                                        <div class="edit-grid">
+                                            <input
+                                                type="text"
+                                                [(ngModel)]="editUserName"
+                                                placeholder="User name"
+                                            />
+                                            <select [(ngModel)]="editUserRole" class="task-select">
+                                                <option value="user">user</option>
+                                                <option value="admin">admin</option>
+                                            </select>
+                                            <select [(ngModel)]="editUserActive" class="task-select">
+                                                <option [ngValue]="true">Active</option>
+                                                <option [ngValue]="false">Inactive</option>
+                                            </select>
+                                        </div>
+                                        <div class="task-actions">
+                                            <button
+                                                type="button"
+                                                class="btn btn-primary btn-sm"
+                                                (click)="saveUser(u.id)"
+                                            >
+                                                Save User
+                                            </button>
+                                            <button
+                                                type="button"
+                                                class="btn btn-secondary btn-sm"
+                                                (click)="cancelEditUser()"
+                                            >
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </div>
+                                } @else {
+                                    <div class="task-main">
+                                        <div class="task-text">
+                                            <div class="task-title-row">
+                                                <span class="task-title">{{ u.name }}</span>
+                                                <span class="badge">{{ u.role }}</span>
+                                                <span class="badge">{{ u.isActive ? 'active' : 'inactive' }}</span>
+                                            </div>
+                                            <p class="task-desc">{{ u.email }}</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="task-actions">
+                                        <button
+                                            type="button"
+                                            class="btn btn-secondary btn-sm"
+                                            (click)="startEditUser(u)"
+                                        >
+                                            Edit
+                                        </button>
+                                        @if (u.id !== currentUser()?.id) {
+                                            <button
+                                                type="button"
+                                                class="btn btn-danger btn-sm"
+                                                (click)="deleteUser(u.id)"
+                                            >
+                                                Delete
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+        }
+
         <section class="tasks-card">
             <div class="tasks-header">
                 <div>
-                    <h2>My Tasks</h2>
-                    <p class="subtitle tasks-subtitle">Create, update, filter, and manage your personal tasks.</p>
+                    <h2>{{ isAdmin() ? 'All Tasks (Admin)' : 'My Tasks' }}</h2>
+                    <p class="subtitle tasks-subtitle">
+                        {{
+                            isAdmin()
+                                ? 'Create, update, filter, and manage tasks across users.'
+                                : 'Create, update, filter, and manage your personal tasks.'
+                        }}
+                    </p>
                 </div>
 
                 <div class="stats-row">
@@ -49,14 +158,6 @@
                     <span class="stat-pill">Completed: <strong>{{ completedCount() }}</strong></span>
                 </div>
             </div>
-
-            @if (feedbackMessage(); as msg) {
-                <div class="alert alert-success">{{ msg }}</div>
-            }
-
-            @if (taskError(); as err) {
-                <div class="alert alert-error">{{ err }}</div>
-            }
 
             <form (ngSubmit)="addTask()" class="task-form">
                 <div class="task-form-row">
@@ -237,6 +338,9 @@
                                         }
                                         <small class="task-meta">
                                             Created {{ task.createdAt | date:'mediumDate' }}
+                                            @if (isAdmin()) {
+                                                · User #{{ task.userId }}
+                                            }
                                         </small>
                                     </div>
                                 </div>
