@@ -161,6 +161,17 @@ export class DashboardComponent implements OnInit {
             });
     }
 
+    markAsDone(task: Task): void {
+        if (task.status === 'completed') return;
+        this.feedbackMessage.set(null);
+
+        this.taskService.updateTask(task.id, { status: 'completed' }).subscribe({
+            next: () => {
+                this.feedbackMessage.set('Task marked as completed.');
+            },
+        });
+    }
+
     toggleComplete(task: Task): void {
         const nextStatus: TaskStatus =
             task.status === 'completed' ? 'pending' : 'completed';
