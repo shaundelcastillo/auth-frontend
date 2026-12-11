@@ -102,6 +102,22 @@
 
                     <div class="task-form-bottom">
                         <div class="form-group">
+                            <label for="newUserGender">Gender</label>
+                            <select
+                                id="newUserGender"
+                                name="newUserGender"
+                                [(ngModel)]="newUserGender"
+                                class="task-select"
+                            >
+                                <option value="">Select gender (optional)</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="other">Other</option>
+                                <option value="prefer_not_to_say">Prefer not to say</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
                             <label for="newUserRole">Role</label>
                             <select
                                 id="newUserRole"
@@ -159,6 +175,13 @@
                                                 [(ngModel)]="editUserName"
                                                 placeholder="User name"
                                             />
+                                            <select [(ngModel)]="editUserGender" class="task-select">
+                                                <option value="">Select gender (optional)</option>
+                                                <option value="male">Male</option>
+                                                <option value="female">Female</option>
+                                                <option value="other">Other</option>
+                                                <option value="prefer_not_to_say">Prefer not to say</option>
+                                            </select>
                                             <select [(ngModel)]="editUserRole" class="task-select">
                                                 <option value="user">user</option>
                                                 <option value="admin">admin</option>
@@ -192,6 +215,9 @@
                                                 <span class="task-title">{{ u.name }}</span>
                                                 <span class="badge">{{ u.role }}</span>
                                                 <span class="badge">{{ u.isActive ? 'active' : 'inactive' }}</span>
+                                                @if (u.gender) {
+                                                    <span class="badge">{{ u.gender.replace('_', ' ') }}</span>
+                                                }
                                             </div>
                                             <p class="task-desc">{{ u.email }}</p>
                                         </div>

@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AuthService, User, UserRole } from '../../core/services/auth.service';
+import { AuthService, User, UserGender, UserRole } from '../../core/services/auth.service';
 import {
     Task,
     TaskPriority,
@@ -56,11 +56,13 @@ export class DashboardComponent implements OnInit {
     newUserPassword = '';
     newUserRole: UserRole = 'user';
     newUserActive = true;
+    newUserGender: UserGender | '' = '';
 
     editingUserId = signal<number | null>(null);
     editUserName = '';
     editUserRole: UserRole = 'user';
     editUserActive = true;
+    editUserGender: UserGender | '' = '';
 
     filteredTasks = computed(() => {
         const filter = this.selectedFilter();
@@ -115,6 +117,7 @@ export class DashboardComponent implements OnInit {
                 password: trimmedPassword,
                 role: this.newUserRole,
                 isActive: this.newUserActive,
+                gender: this.newUserGender || null,
             })
             .subscribe({
                 next: (created) => {
@@ -128,6 +131,7 @@ export class DashboardComponent implements OnInit {
                     this.newUserPassword = '';
                     this.newUserRole = 'user';
                     this.newUserActive = true;
+                    this.newUserGender = '';
                     this.creatingUser.set(false);
                     this.feedbackMessage.set('User created successfully.');
                 },
@@ -146,6 +150,7 @@ export class DashboardComponent implements OnInit {
         this.editUserName = user.name;
         this.editUserRole = user.role;
         this.editUserActive = user.isActive;
+        this.editUserGender = user.gender ?? '';
     }
 
     cancelEditUser(): void {
@@ -163,6 +168,7 @@ export class DashboardComponent implements OnInit {
                 name: trimmedName,
                 role: this.editUserRole,
                 isActive: this.editUserActive,
+                gender: this.editUserGender || null,
             })
             .subscribe({
                 next: (updated) => {

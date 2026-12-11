@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../core/services/auth.service';
+import { AuthService, UserGender } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-register',
@@ -30,6 +30,7 @@ export class RegisterComponent {
     ],
     confirmPassword: ['', Validators.required],
     age: [null, [Validators.min(13), Validators.max(120)]],
+    gender: ['' as UserGender | ''],
   });
 
   isLoading = this.authService.isLoading;
@@ -41,7 +42,7 @@ export class RegisterComponent {
       return;
     }
 
-    const { name, email, password, confirmPassword, age } =
+    const { name, email, password, confirmPassword, age, gender } =
       this.registerForm.value;
 
     if (password !== confirmPassword) {
@@ -55,11 +56,12 @@ export class RegisterComponent {
         email: email!,
         password: password!,
         age: age ? Number(age) : undefined,
+        gender: gender ? (gender as UserGender) : undefined,
       })
       .subscribe({
         next: (response) => {
           this.successMessage = response.message;
-          this.registerForm.reset();
+          this.registerForm.reset({ gender: '' });
         },
         error: (error) => {
           console.error('Registration failed:', error);
