@@ -34,23 +34,29 @@ export class DashboardComponent implements OnInit {
 
     selectedFilter = signal<'all' | TaskStatus>('all');
     feedbackMessage = signal<string | null>(null);
+    userError = signal<string | null>(null);
 
-    // New task form state
     newTitle = '';
     newDescription = '';
     newPriority: TaskPriority = 'medium';
     newStatus: TaskStatus = 'pending';
 
-    // Edit task state
     editingTaskId = signal<number | null>(null);
     editTitle = '';
     editDescription = '';
     editPriority: TaskPriority = 'medium';
     editStatus: TaskStatus = 'pending';
 
-    // Admin user management state
     users = signal<User[]>([]);
     usersLoading = signal<boolean>(false);
+    creatingUser = signal<boolean>(false);
+
+    newUserName = '';
+    newUserEmail = '';
+    newUserPassword = '';
+    newUserRole: UserRole = 'user';
+    newUserActive = true;
+
     editingUserId = signal<number | null>(null);
     editUserName = '';
     editUserRole: UserRole = 'user';
@@ -77,18 +83,65 @@ export class DashboardComponent implements OnInit {
 
     loadUsers(): void {
         this.usersLoading.set(true);
+        this.userError.set(null);
         this.authService.getUsers().subscribe({
             next: (list) => {
                 this.users.set(list);
                 this.usersLoading.set(false);
             },
-            error: () => {
+            error: (err) => {
                 this.usersLoading.set(false);
+                this.userError.set(
+                    err.error?.error?.message || err.error?.message || 'Failed to load users.'
+                );
             },
         });
     }
 
+    addUser(): void {
+        const trimmedName = this.newUserName.trim();
+        const trimmedEmail = this.newUserEmail.trim();
+        const trimmedPassword = this.newUserPassword.trim();
+        if (!trimmedName || !trimmedEmail || !trimmedPassword) return;
+
+        this.feedbackMessage.set(null);
+        this.userError.set(null);
+        this.creatingUser.set(true);
+
+        this.authService
+            .createUser({
+                name: trimmedName,
+                email: trimmedEmail,
+                password: trimmedPassword,
+                role: this.newUserRole,
+                isActive: this.newUserActive,
+            })
+            .subscribe({
+                next: (created) => {
+                    if (created) {
+                        this.users.update((list) => [created, ...list]);
+                    } else {
+                        this.loadUsers();
+                    }
+                    this.newUserName = '';
+                    this.newUserEmail = '';
+                    this.newUserPassword = '';
+                    this.newUserRole = 'user';
+                    this.newUserActive = true;
+                    this.creatingUser.set(false);
+                    this.feedbackMessage.set('User created successfully.');
+                },
+                error: (err) => {
+                    this.creatingUser.set(false);
+                    this.userError.set(
+                        err.error?.error?.message || err.error?.message || 'Failed to create user.'
+                    );
+                },
+            });
+    }
+
     startEditUser(user: User): void {
+        this.userError.set(null);
         this.editingUserId.set(user.id);
         this.editUserName = user.name;
         this.editUserRole = user.role;
@@ -104,6 +157,7 @@ export class DashboardComponent implements OnInit {
         if (!trimmedName) return;
 
         this.feedbackMessage.set(null);
+        this.userError.set(null);
         this.authService
             .updateUser(userId, {
                 name: trimmedName,
@@ -118,11 +172,17 @@ export class DashboardComponent implements OnInit {
                     this.editingUserId.set(null);
                     this.feedbackMessage.set('User updated successfully.');
                 },
+                error: (err) => {
+                    this.userError.set(
+                        err.error?.error?.message || err.error?.message || 'Failed to update user.'
+                    );
+                },
             });
     }
 
     deleteUser(userId: number): void {
         this.feedbackMessage.set(null);
+        this.userError.set(null);
         this.authService.deleteUser(userId).subscribe({
             next: () => {
                 this.users.update((list) => list.filter((u) => u.id !== userId));
@@ -130,6 +190,11 @@ export class DashboardComponent implements OnInit {
                     this.editingUserId.set(null);
                 }
                 this.feedbackMessage.set('User removed.');
+            },
+            error: (err) => {
+                this.userError.set(
+                    err.error?.error?.message || err.error?.message || 'Failed to delete user.'
+                );
             },
         });
     }
